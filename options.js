@@ -24,7 +24,7 @@ function renderList(listId, items, onRemove) {
 
 function restoreOptions() {
   chrome.storage.sync.get(
-    { cookieNames: [], staticCookies: [] },
+    { cookieNames: [], staticCookies: [], copyLocalStorage: false, localStorageKeys: [] },
     (items) => {
       renderList("cookieNamesList", items.cookieNames, (i) => {
         items.cookieNames.splice(i, 1);
@@ -36,6 +36,15 @@ function restoreOptions() {
         chrome.storage.sync.set({ staticCookies: items.staticCookies });
         restoreOptions();
       });
+      // localStorage keys list
+      // renderList("localStorageKeysList", items.localStorageKeys || [], (i) => {
+      //   const keys = items.localStorageKeys || [];
+      //   keys.splice(i, 1);
+      //   chrome.storage.sync.set({ localStorageKeys: keys });
+      //   restoreOptions();
+      // });
+      // checkbox
+      document.getElementById("copyLocalStorage").checked = !!items.copyLocalStorage;
     }
   );
 }
@@ -64,15 +73,30 @@ document.getElementById("addStaticCookie").addEventListener("click", () => {
   input.value = "";
 });
 
+// Add localStorage key
+// document.getElementById("addLocalStorageKey").addEventListener("click", () => {
+//   const input = document.getElementById("newLocalStorageKey");
+//   const value = input.value.trim();
+//   if (!value) return;
+//   chrome.storage.sync.get({ localStorageKeys: [] }, (items) => {
+//     items.localStorageKeys.push(value);
+//     chrome.storage.sync.set({ localStorageKeys: items.localStorageKeys }, restoreOptions);
+//   });
+//   input.value = "";
+// });
+
 // Save options
 document.getElementById("save").addEventListener("click", () => {
   const cookieInputs = document.querySelectorAll("#cookieNamesList input");
   const staticInputs = document.querySelectorAll("#staticCookiesList input");
+  //const lsInputs = document.querySelectorAll("#localStorageKeysList input");
+  const copyLS = document.getElementById("copyLocalStorage").checked;
 
   const cookieNames = Array.from(cookieInputs).map((i) => i.value.trim()).filter(Boolean);
   const staticCookies = Array.from(staticInputs).map((i) => i.value.trim()).filter(Boolean);
+  //const localStorageKeys = Array.from(lsInputs).map((i) => i.value.trim()).filter(Boolean);
 
-  chrome.storage.sync.set({ cookieNames, staticCookies }, () => {
+  chrome.storage.sync.set({ cookieNames, staticCookies, copyLocalStorage: copyLS }, () => {
     const status = document.getElementById("status");
     status.textContent = "Options saved.";
     setTimeout(() => (status.textContent = ""), 2000);
@@ -81,7 +105,7 @@ document.getElementById("save").addEventListener("click", () => {
 
 // Export JSON
 document.getElementById("exportOptions").addEventListener("click", () => {
-  chrome.storage.sync.get({ cookieNames: [], staticCookies: [] }, (items) => {
+  chrome.storage.sync.get({ cookieNames: [], staticCookies: [], copyLocalStorage: false, localStorageKeys: [] }, (items) => {
     const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -107,7 +131,9 @@ document.getElementById("importFile").addEventListener("change", (event) => {
       chrome.storage.sync.set(
         {
           cookieNames: data.cookieNames || [],
-          staticCookies: data.staticCookies || []
+          staticCookies: data.staticCookies || [],
+          copyLocalStorage: !!data.copyLocalStorage,
+          localStorageKeys: data.localStorageKeys || []
         },
         restoreOptions
       );
